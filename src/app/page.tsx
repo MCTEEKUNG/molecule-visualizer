@@ -12,6 +12,7 @@ import PeriodicTable from "@/components/PeriodicTable";
 import SelectionTray from "@/components/SelectionTray";
 import LewisStructure from "@/components/LewisStructure";
 import VseprCard from "@/components/VseprCard";
+import AnimatedNumber from "@/components/AnimatedNumber";
 
 const ThreeViewer = dynamic(() => import("@/components/ThreeViewer"), {
   ssr: false,
@@ -126,7 +127,15 @@ export default function Home() {
         {/* ─── Stage + Periodic keyboard ─── */}
         <div className="grid flex-1 gap-3 lg:min-h-0 lg:grid-cols-[1.05fr_1fr]">
           {/* Stage */}
-          <section className="relative flex min-h-[clamp(320px,42vh,460px)] min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-panel/60 backdrop-blur-md lg:min-h-0">
+          <section className="reveal relative flex min-h-[clamp(320px,42vh,460px)] min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-panel/60 backdrop-blur-md lg:min-h-0" style={{ "--rd": "60ms" } as React.CSSProperties}>
+            {/* studio atmosphere behind the molecule */}
+            <div
+              className="pointer-events-none absolute inset-0 z-0"
+              style={{
+                background:
+                  "radial-gradient(58% 58% at 50% 44%, rgba(196,240,66,0.07), transparent 70%), radial-gradient(40% 40% at 50% 92%, rgba(255,180,84,0.05), transparent 70%)",
+              }}
+            />
             <div className="pointer-events-none absolute left-4 top-3.5 z-10 pr-28">
               <div className="text-xl font-bold tracking-tight text-text sm:text-2xl">{molecule.name}</div>
               <div className="mt-1 flex flex-wrap items-center gap-2 font-data text-[11px]">
@@ -190,7 +199,7 @@ export default function Home() {
               )}
             </div>
 
-            <div className="min-h-0 flex-1">
+            <div className="relative z-[1] min-h-0 flex-1">
               {isEmpty ? (
                 <div className="flex h-full w-full flex-col items-center justify-center gap-2 px-4 text-center">
                   <div className="font-data text-[12px] text-text-muted">{t("empty.title")}</div>
@@ -221,7 +230,7 @@ export default function Home() {
           </section>
 
           {/* Periodic keyboard */}
-          <section className="flex min-h-0 min-w-0 flex-col rounded-2xl border border-line bg-panel/70 backdrop-blur-md lg:overflow-hidden">
+          <section className="reveal flex min-h-0 min-w-0 flex-col rounded-2xl border border-line bg-panel/70 backdrop-blur-md lg:overflow-hidden" style={{ "--rd": "140ms" } as React.CSSProperties}>
             <div className="min-h-0 flex-1 p-4 lg:overflow-y-auto">
               <PeriodicTable counts={counts} onAdd={addAtom} onRemove={removeAtom} />
               <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 border-t border-line pt-3">
@@ -237,7 +246,7 @@ export default function Home() {
         </div>
 
         {/* ─── Composition tray + examples ─── */}
-        <div className="grid shrink-0 gap-3 lg:grid-cols-[1fr_auto]">
+        <div className="reveal grid shrink-0 gap-3 lg:grid-cols-[1fr_auto]" style={{ "--rd": "210ms" } as React.CSSProperties}>
           <div className="rounded-2xl border border-line bg-panel/70 px-4 py-3 backdrop-blur-md">
             <SelectionTray counts={counts} onAdd={addAtom} onRemove={removeAtom} onClear={clearAll} />
           </div>
@@ -260,7 +269,7 @@ export default function Home() {
         </div>
 
         {/* ─── Data strip ─── */}
-        <div className="grid shrink-0 gap-3 sm:grid-cols-3">
+        <div className="reveal grid shrink-0 gap-3 sm:grid-cols-3" style={{ "--rd": "280ms" } as React.CSSProperties}>
           <Panel title={t("panel.electron")}>
             <div className="grid grid-cols-2 gap-2">
               <Readout label={t("ro.total")} value={totalElectrons} big accent />
@@ -309,7 +318,7 @@ function Stat({ label, value, accent = false }: { label: string; value: number; 
   return (
     <div className="flex items-center gap-2 rounded-lg border border-line px-3 py-1.5">
       <span className="text-text-faint">{label}</span>
-      <span className={`text-sm font-semibold ${accent ? "text-reactive" : "text-text"}`}>{value}</span>
+      <AnimatedNumber value={value} className={`text-sm font-semibold ${accent ? "text-reactive" : "text-text"}`} />
     </div>
   );
 }
@@ -324,9 +333,10 @@ function Readout({ label, value, big = false, accent = false }: { label: string;
   return (
     <div className="rounded-[10px] border border-line bg-white/[0.02] px-3 py-2.5">
       <div className="eyebrow mb-1">{label}</div>
-      <div className={`font-data font-semibold ${big ? "text-2xl" : "text-base"} ${accent ? "text-reactive" : "text-text"}`}>
-        {value}
-      </div>
+      <AnimatedNumber
+        value={value}
+        className={`block font-data font-semibold ${big ? "text-2xl" : "text-base"} ${accent ? "text-reactive" : "text-text"}`}
+      />
     </div>
   );
 }
