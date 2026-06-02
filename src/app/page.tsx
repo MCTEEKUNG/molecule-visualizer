@@ -1,22 +1,23 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
-import {
-  MOLECULE_DB,
-  VSEPR_DATA,
-  ATOM_COLORS,
-  findMolecule,
-  type Molecule,
-} from "@/lib/chemistry";
+import { MOLECULE_DB, VSEPR_DATA, type Molecule } from "@/lib/chemistry";
+import { buildMolecule, type BuiltMolecule } from "@/lib/builder";
+import { getElement } from "@/lib/periodic-table";
+import { categoryColor, LEGEND } from "@/lib/element-ui";
+import { useT } from "@/components/LangProvider";
+import type { Lang } from "@/lib/i18n";
+import PeriodicTable from "@/components/PeriodicTable";
+import SelectionTray from "@/components/SelectionTray";
 import LewisStructure from "@/components/LewisStructure";
 import VseprCard from "@/components/VseprCard";
 
 const ThreeViewer = dynamic(() => import("@/components/ThreeViewer"), {
   ssr: false,
   loading: () => (
-    <div className="flex h-full w-full items-center justify-center text-sm text-slate-600">
-      Loading 3D viewer…
+    <div className="flex h-full w-full items-center justify-center font-data text-[11px] text-text-faint">
+      initializing 3D engine…
     </div>
   ),
 });
@@ -24,270 +25,327 @@ const ThreeViewer = dynamic(() => import("@/components/ThreeViewer"), {
 type ViewMode = "ballandstick" | "spacefill" | "wireframe";
 type Tab = "3d" | "lewis";
 
-function Panel({
-  title,
-  children,
-}: {
-  title?: string;
-  children: React.ReactNode;
-}) {
+const bondColor = (order: number) => (order >= 2 ? "#c4f042" : order === 1.5 ? "#9be36b" : "#b8c0cc");
+
+function Panel({ title, children, className = "" }: { title?: string; children: React.ReactNode; className?: string }) {
   return (
-    <div className="overflow-hidden rounded-2xl border border-white/[0.06] bg-[rgba(15,23,42,0.8)] backdrop-blur-xl">
-      {title && (
-        <div className="border-b border-white/[0.05] px-4 py-3 text-[11px] font-bold uppercase tracking-[0.1em] text-slate-600">
-          {title}
-        </div>
-      )}
-      <div className="p-3.5">{children}</div>
-    </div>
+    <section className={`flex flex-col rounded-2xl border border-line bg-panel/70 backdrop-blur-md ${className}`}>
+      {title && <div className="eyebrow shrink-0 border-b border-line px-4 py-2.5">{title}</div>}
+      <div className="min-h-0 flex-1 p-4">{children}</div>
+    </section>
   );
 }
 
 export default function Home() {
-  const [query, setQuery] = useState("");
-  const [molecule, setMolecule] = useState<Molecule>(MOLECULE_DB.h2o);
+  const { t, shape, bond, cat, lang, setLang } = useT();
+  const [counts, setCounts] = useState<Record<string, number>>({ C: 1, H: 4 });
+  const [preset, setPreset] = useState<Molecule | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>("ballandstick");
-  const [activeTab, setActiveTab] = useState<Tab>("3d");
-  const [error, setError] = useState("");
+  const [tab, setTab] = useState<Tab>("3d");
+  const [showLabels, setShowLabels] = useState(true);
 
-  const vseprData = VSEPR_DATA[molecule.vsepr];
+  const selection = useMemo(
+    () => Object.entries(counts).filter(([, n]) => n > 0).map(([symbol, count]) => ({ symbol, count })),
+    [counts],
+  );
+  const built: BuiltMolecule = useMemo(() => buildMolecule(selection), [selection]);
+  const molecule: Molecule | BuiltMolecule = preset ?? built;
 
-  const search = (q?: string) => {
-    const term = q ?? query;
-    setError("");
-    const found = findMolecule(term);
-    if (found) {
-      setMolecule(found);
-    } else {
-      setError(`"${term}" not found. Try: Water, Methane, NH3, CO2, Benzene, Chloroform, Ethanol, SO2`);
-    }
+  const totalElectrons = molecule.atoms.reduce((s, a) => s + (getElement(a.symbol)?.z ?? 0), 0);
+  const valenceElectrons = molecule.atoms.reduce((s, a) => s + (getElement(a.symbol)?.valence ?? 0), 0);
+  const atomCount = molecule.atoms.length;
+
+  const warning = !preset ? built.warning : undefined;
+  const domains = !preset ? built.domains : (VSEPR_DATA[molecule.vsepr]?.domains ?? molecule.lewis.bondingPairs + molecule.lewis.lonePairs);
+  const lonePairs = !preset ? built.lonePairs : molecule.lewis.lonePairs;
+  const vseprInfo = VSEPR_DATA[molecule.vsepr];
+  const isEmpty = atomCount === 0;
+  const shapeName = vseprInfo ? shape(vseprInfo.shape) : null;
+
+  const addAtom = (symbol: string) => {
+    setPreset(null);
+    setCounts((c) => ({ ...c, [symbol]: (c[symbol] ?? 0) + 1 }));
+  };
+  const removeAtom = (symbol: string) => {
+    setPreset(null);
+    setCounts((c) => {
+      const n = (c[symbol] ?? 0) - 1;
+      const next = { ...c };
+      if (n <= 0) delete next[symbol];
+      else next[symbol] = n;
+      return next;
+    });
+  };
+  const clearAll = () => {
+    setPreset(null);
+    setCounts({});
+  };
+  const loadExample = (m: Molecule) => {
+    setPreset(m);
+    const c: Record<string, number> = {};
+    for (const a of m.atoms) c[a.symbol] = (c[a.symbol] ?? 0) + 1;
+    setCounts(c);
   };
 
-  const atomCounts = molecule.atoms.reduce<Record<string, number>>((acc, a) => {
-    acc[a.symbol] = (acc[a.symbol] ?? 0) + 1;
-    return acc;
-  }, {});
-
   return (
-    <div className="relative min-h-screen overflow-hidden bg-gradient-to-br from-[#020817] via-[#0a0f1e] to-[#060d1a] text-slate-200">
-      {/* Background blobs */}
-      <div className="pointer-events-none fixed -right-[10%] -top-[20%] h-[600px] w-[600px] rounded-full bg-[radial-gradient(circle,rgba(59,130,246,0.08)_0%,transparent_70%)]" />
-      <div className="pointer-events-none fixed -bottom-[10%] -left-[5%] h-[500px] w-[500px] rounded-full bg-[radial-gradient(circle,rgba(99,102,241,0.06)_0%,transparent_70%)]" />
-
-      {/* Header */}
-      <header className="sticky top-0 z-50 flex items-center justify-between border-b border-white/[0.05] bg-[rgba(2,8,23,0.7)] px-6 py-3.5 backdrop-blur-xl">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-blue-500 to-indigo-500 text-base">
-            ⚗
+    <div className="relative z-[1] flex min-h-[100svh] flex-col lg:h-[100svh] lg:overflow-hidden">
+      {/* ─── Header ─── */}
+      <header className="z-50 flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line bg-bg/80 px-4 py-3 backdrop-blur-xl sm:px-6">
+        <div className="flex items-center gap-3">
+          <div className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-reactive/40 bg-reactive/10">
+            <span className="h-2 w-2 animate-labpulse rounded-full bg-reactive shadow-[0_0_10px_var(--reactive-glow)]" />
           </div>
-          <div>
-            <div className="text-sm font-bold tracking-tight text-slate-100">MoleculeAI</div>
-            <div className="text-[9px] font-medium uppercase tracking-[0.1em] text-slate-700">Visualizer</div>
+          <div className="leading-none">
+            <div className="text-[17px] font-extrabold tracking-tight text-text">
+              VALENCE<span className="text-reactive">.</span>
+            </div>
+            <div className="eyebrow mt-1">{t("app.tag")}</div>
           </div>
         </div>
 
-        <div className="mx-6 flex max-w-[500px] flex-1 items-center gap-2">
-          <div className="relative flex-1">
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && search()}
-              placeholder="Search molecule… (e.g. Water, CH4, Benzene)"
-              className="w-full rounded-[10px] border border-white/10 bg-white/[0.06] py-2 pl-3.5 pr-10 text-[13px] text-slate-200 outline-none transition-colors focus:border-blue-500/50"
-            />
-            <button
-              onClick={() => search()}
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md bg-gradient-to-br from-blue-500 to-indigo-500 px-2.5 py-1 text-xs text-white"
+        <div className="flex flex-wrap items-center gap-1.5 font-data text-[11px]">
+          <Stat label={t("hdr.sumE")} value={totalElectrons} accent />
+          <Stat label={t("hdr.valence")} value={valenceElectrons} />
+          {!isEmpty && shapeName && <Chip>{shapeName}</Chip>}
+          {!isEmpty && (
+            <span
+              className={`rounded-lg border px-3 py-1.5 font-semibold transition-colors ${
+                molecule.polar
+                  ? "border-amber/40 bg-amber/10 text-amber"
+                  : "border-reactive/40 bg-reactive/10 text-reactive"
+              }`}
             >
-              ⌕
-            </button>
-          </div>
+              {molecule.polar ? t("polar") : t("nonpolar")}
+            </span>
+          )}
+          <LangToggle lang={lang} setLang={setLang} />
         </div>
-
-        <div className="text-[11px] text-slate-700">v2.0 · Next.js</div>
       </header>
 
-      {/* Main grid */}
-      <div className="mx-auto grid h-[calc(100vh-61px)] max-w-[1400px] grid-cols-1 gap-3.5 p-3.5 lg:grid-cols-[220px_1fr_260px]">
-        {/* LEFT */}
-        <div className="flex flex-col gap-3 overflow-auto">
-          <Panel title="Quick Access">
-            <div className="flex flex-col gap-1">
-              {Object.values(MOLECULE_DB).map((m) => {
-                const active = molecule.name === m.name;
-                return (
-                  <button
-                    key={m.formula}
-                    onClick={() => {
-                      setQuery(m.name);
-                      search(m.name);
-                    }}
-                    className={`flex w-full items-center justify-between rounded-lg border px-2.5 py-[7px] text-left text-xs transition-all ${
-                      active
-                        ? "border-blue-500/40 bg-blue-500/20 text-blue-300"
-                        : "border-transparent text-slate-400 hover:bg-white/[0.04]"
-                    }`}
-                  >
-                    <span>{m.name}</span>
-                    <span className="font-mono text-[10px] text-slate-700">{m.formula}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </Panel>
-
-          <Panel title="Atom Colors">
-            <div className="grid grid-cols-2 gap-1.5">
-              {Object.entries(ATOM_COLORS)
-                .filter(([k]) => k !== "DEFAULT")
-                .map(([sym, color]) => (
-                  <div key={sym} className="flex items-center gap-1.5">
-                    <div className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: color }} />
-                    <span className="font-mono text-[11px] text-slate-500">{sym}</span>
-                  </div>
-                ))}
-            </div>
-          </Panel>
-        </div>
-
-        {/* CENTER */}
-        <div className="flex flex-col gap-3">
-          {error && (
-            <div className="rounded-[10px] border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-300">
-              {error}
-            </div>
-          )}
-
-          <div className="flex items-center justify-between rounded-[14px] border border-white/[0.06] bg-[rgba(15,23,42,0.8)] px-[18px] py-3 backdrop-blur-xl">
-            <div>
-              <div className="text-xl font-bold tracking-tight text-slate-100">{molecule.name}</div>
-              <div className="mt-0.5 flex gap-3.5">
-                <span className="font-mono text-xs text-blue-500">{molecule.formula}</span>
-                <span className="text-xs text-slate-600">{molecule.weight}</span>
-                <span className={`text-[11px] ${molecule.polar ? "text-amber-500" : "text-emerald-500"}`}>
-                  {molecule.polar ? "⚡ Polar" : "○ Nonpolar"}
+      <main className="mx-auto flex w-full max-w-[1480px] flex-1 flex-col gap-3 px-4 pb-[calc(env(safe-area-inset-bottom)_+_1.75rem)] sm:px-6 lg:min-h-0 lg:overflow-hidden lg:pb-4 lg:pt-3">
+        {/* ─── Stage + Periodic keyboard ─── */}
+        <div className="grid flex-1 gap-3 lg:min-h-0 lg:grid-cols-[1.05fr_1fr]">
+          {/* Stage */}
+          <section className="relative flex min-h-[clamp(320px,42vh,460px)] min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-panel/60 backdrop-blur-md lg:min-h-0">
+            <div className="pointer-events-none absolute left-4 top-3.5 z-10 pr-28">
+              <div className="text-xl font-bold tracking-tight text-text sm:text-2xl">{molecule.name}</div>
+              <div className="mt-1 flex flex-wrap items-center gap-2 font-data text-[11px]">
+                <span className="text-reactive">{molecule.formula}</span>
+                <span className="hidden text-text-faint sm:inline">{molecule.weight}</span>
+                {shapeName && (
+                  <span className="hidden rounded border border-line px-1.5 py-0.5 text-text-muted sm:inline">
+                    {shapeName}
+                  </span>
+                )}
+                <span className={`hidden sm:inline ${molecule.polar ? "text-amber" : "text-reactive"}`}>
+                  {molecule.polar ? t("polar") : t("nonpolar")}
                 </span>
               </div>
             </div>
-            <div className="flex gap-2">
-              <span className="rounded-md border border-indigo-500/30 bg-indigo-500/20 px-2.5 py-1 text-[11px] text-indigo-300">
-                {vseprData?.shape ?? "—"}
-              </span>
-              <span className="rounded-md border border-emerald-500/30 bg-emerald-500/[0.15] px-2.5 py-1 font-mono text-[11px] text-emerald-300">
-                {vseprData?.hybridization ?? "—"}
-              </span>
-            </div>
-          </div>
 
-          {/* Tabs */}
-          <div className="flex gap-1">
-            {([["3d", "3D Viewer"], ["lewis", "Lewis Structure"]] as [Tab, string][]).map(([id, label]) => (
+            <div className="absolute right-3 top-3 z-10 flex flex-col items-end gap-2">
+              <div className="flex gap-1 rounded-lg border border-line bg-bg/70 p-0.5 backdrop-blur">
+                {([["3d", t("tab.3d")], ["lewis", t("tab.lewis")]] as [Tab, string][]).map(([id, label]) => (
+                  <button
+                    key={id}
+                    onClick={() => setTab(id)}
+                    className={`rounded-md px-3 py-1 font-data text-[10px] uppercase tracking-wider transition-colors ${
+                      tab === id ? "bg-reactive text-bg" : "text-text-faint hover:text-text"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {tab === "3d" && (
+                <>
+                  <div className="flex gap-1 rounded-lg border border-line bg-bg/70 p-0.5 backdrop-blur">
+                    {(
+                      [
+                        ["ballandstick", t("view.ballstick")],
+                        ["spacefill", t("view.spacefill")],
+                        ["wireframe", t("view.wire")],
+                      ] as [ViewMode, string][]
+                    ).map(([m, l]) => (
+                      <button
+                        key={m}
+                        onClick={() => setViewMode(m)}
+                        className={`rounded-md px-2 py-1 font-data text-[9px] uppercase tracking-wider transition-colors ${
+                          viewMode === m ? "bg-white/10 text-text" : "text-text-faint hover:text-text"
+                        }`}
+                      >
+                        {l}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    onClick={() => setShowLabels((v) => !v)}
+                    className={`rounded-lg border px-2.5 py-1 font-data text-[9px] uppercase tracking-wider transition-colors ${
+                      showLabels ? "border-reactive/50 bg-reactive/10 text-reactive" : "border-line bg-bg/70 text-text-faint hover:text-text"
+                    }`}
+                  >
+                    {showLabels ? t("labels.on") : t("labels.off")}
+                  </button>
+                </>
+              )}
+            </div>
+
+            <div className="min-h-0 flex-1">
+              {isEmpty ? (
+                <div className="flex h-full w-full flex-col items-center justify-center gap-2 px-4 text-center">
+                  <div className="font-data text-[12px] text-text-muted">{t("empty.title")}</div>
+                  <div className="font-data text-[11px] text-text-faint">{t("empty.sub")} ↓</div>
+                </div>
+              ) : tab === "3d" ? (
+                <ThreeViewer molecule={molecule} viewMode={viewMode} showLabels={showLabels} />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center p-6">
+                  <div className="w-full max-w-[420px]">
+                    <LewisStructure molecule={molecule} />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {tab === "3d" && !isEmpty && (
+              <div className="pointer-events-none absolute bottom-3 left-1/2 z-10 -translate-x-1/2 px-4 text-center font-data text-[10px] text-text-faint">
+                {t("hint.rotate")}
+              </div>
+            )}
+            {warning && (
+              <div className="absolute inset-x-3 bottom-3 z-10 flex items-center gap-2 rounded-lg border border-amber/40 bg-amber/[0.12] px-3 py-2 font-data text-[11px] text-amber backdrop-blur">
+                <span className="shrink-0 text-sm">⚠</span>
+                <span>{t(warning.key, warning.vars)}</span>
+              </div>
+            )}
+          </section>
+
+          {/* Periodic keyboard */}
+          <section className="flex min-h-0 min-w-0 flex-col rounded-2xl border border-line bg-panel/70 backdrop-blur-md lg:overflow-hidden">
+            <div className="min-h-0 flex-1 p-4 lg:overflow-y-auto">
+              <PeriodicTable counts={counts} onAdd={addAtom} onRemove={removeAtom} />
+              <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 border-t border-line pt-3">
+                {LEGEND.map((l) => (
+                  <div key={l.key} className="flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-sm" style={{ background: categoryColor(l.key) }} />
+                    <span className="font-data text-[10px] text-text-faint">{cat(l.key)}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        </div>
+
+        {/* ─── Composition tray + examples ─── */}
+        <div className="grid shrink-0 gap-3 lg:grid-cols-[1fr_auto]">
+          <div className="rounded-2xl border border-line bg-panel/70 px-4 py-3 backdrop-blur-md">
+            <SelectionTray counts={counts} onAdd={addAtom} onRemove={removeAtom} onClear={clearAll} />
+          </div>
+          <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-panel/70 px-4 py-3 backdrop-blur-md">
+            <span className="eyebrow mr-1">{t("ex.title")}</span>
+            {Object.values(MOLECULE_DB).map((m) => (
               <button
-                key={id}
-                onClick={() => setActiveTab(id)}
-                className={`rounded-lg px-4 py-[7px] text-xs font-semibold transition-all ${
-                  activeTab === id
-                    ? "bg-gradient-to-br from-blue-500 to-indigo-500 text-white"
-                    : "border border-white/[0.06] bg-white/[0.04] text-slate-500"
+                key={m.formula}
+                onClick={() => loadExample(m)}
+                className={`rounded-lg border px-2.5 py-1 font-data text-[11px] transition-colors ${
+                  preset?.name === m.name
+                    ? "border-reactive/60 bg-reactive/10 text-reactive"
+                    : "border-line text-text-muted hover:text-text"
                 }`}
               >
-                {label}
+                {m.formula}
               </button>
             ))}
           </div>
+        </div>
 
-          {/* Tab content */}
-          <div className="relative min-h-[400px] flex-1 overflow-hidden rounded-2xl border border-white/[0.06] bg-[rgba(15,23,42,0.8)] backdrop-blur-xl">
-            {activeTab === "3d" && (
-              <>
-                <div className="absolute right-3 top-3 z-10 flex gap-1.5">
-                  {(
-                    [
-                      ["ballandstick", "Ball & Stick"],
-                      ["spacefill", "Space Fill"],
-                      ["wireframe", "Wireframe"],
-                    ] as [ViewMode, string][]
-                  ).map(([m, l]) => (
-                    <button
-                      key={m}
-                      onClick={() => setViewMode(m)}
-                      className={`rounded-md border px-2.5 py-1 text-[10px] font-semibold backdrop-blur-md transition-all ${
-                        viewMode === m
-                          ? "border-blue-500/60 bg-blue-500/40 text-blue-300"
-                          : "border-white/10 bg-black/50 text-slate-500"
-                      }`}
-                    >
-                      {l}
-                    </button>
-                  ))}
-                </div>
-                <div className="absolute bottom-3 left-1/2 z-10 -translate-x-1/2 text-[10px] text-slate-700">
-                  Drag to rotate · Scroll to zoom
-                </div>
-                <ThreeViewer molecule={molecule} viewMode={viewMode} />
-              </>
-            )}
+        {/* ─── Data strip ─── */}
+        <div className="grid shrink-0 gap-3 sm:grid-cols-3">
+          <Panel title={t("panel.electron")}>
+            <div className="grid grid-cols-2 gap-2">
+              <Readout label={t("ro.total")} value={totalElectrons} big accent />
+              <Readout label={t("ro.valence")} value={valenceElectrons} big />
+              <Readout label={t("ro.atoms")} value={atomCount} />
+              <Readout label={t("ro.lonepairs")} value={lonePairs} />
+            </div>
+          </Panel>
 
-            {activeTab === "lewis" && (
-              <div className="flex h-full w-full items-center justify-center">
-                <div className="w-[90%] max-w-[400px]">
-                  <LewisStructure molecule={molecule} />
-                </div>
+          <Panel title={t("panel.vsepr")}>
+            <VseprCard molecule={molecule} />
+            <div className="mt-2 flex items-center justify-between font-data text-[11px]">
+              <span className="text-text-faint">{t("vsepr.domains")}</span>
+              <span className="font-semibold text-text">{domains || "—"}</span>
+            </div>
+          </Panel>
+
+          <Panel title={t("panel.bonds")}>
+            {molecule.bonds.length === 0 ? (
+              <div className="font-data text-[11px] text-text-faint">{t("bonds.none")}</div>
+            ) : (
+              <div className="flex max-h-[120px] flex-col gap-1.5 overflow-y-auto pr-1">
+                {molecule.bonds.map(([a, b, order], i) => (
+                  <div key={i} className="flex items-center gap-2 font-data text-[11px]">
+                    <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: bondColor(order) }} />
+                    <span className="text-text">
+                      {molecule.atoms[a]?.symbol}
+                      <span className="text-text-faint">—</span>
+                      {molecule.atoms[b]?.symbol}
+                    </span>
+                    <span className="ml-auto text-text-faint">{bond(order)}</span>
+                  </div>
+                ))}
               </div>
             )}
-          </div>
-        </div>
-
-        {/* RIGHT */}
-        <div className="flex flex-col gap-3 overflow-auto">
-          <Panel title="Molecular Properties">
-            <div className="flex flex-col gap-2">
-              {(
-                [
-                  ["Formula", molecule.formula],
-                  ["Molar Mass", molecule.weight],
-                  ["SMILES", molecule.smiles],
-                  ["PubChem CID", String(molecule.cid)],
-                ] as [string, string][]
-              ).map(([k, v]) => (
-                <div key={k} className="border-b border-white/[0.04] pb-2">
-                  <div className="mb-0.5 text-[10px] uppercase tracking-wide text-slate-600">{k}</div>
-                  <div className="break-all font-mono text-[13px] text-slate-300">{v}</div>
-                </div>
-              ))}
-            </div>
-          </Panel>
-
-          <Panel title="VSEPR Geometry">
-            <VseprCard molecule={molecule} />
-          </Panel>
-
-          <Panel title="Description">
-            <p className="m-0 text-xs leading-7 text-slate-500">{molecule.description}</p>
-          </Panel>
-
-          <Panel title="Atom Inventory">
-            <div className="flex flex-col gap-1.5">
-              {Object.entries(atomCounts).map(([sym, cnt]) => (
-                <div key={sym} className="flex items-center gap-2">
-                  <div className="h-3 w-3 rounded-full" style={{ background: ATOM_COLORS[sym] ?? "#aaa" }} />
-                  <span className="flex-1 font-mono text-xs text-slate-400">{sym}</span>
-                  <div className="relative h-1 flex-[4] rounded-sm" style={{ background: `${ATOM_COLORS[sym] ?? "#aaa"}33` }}>
-                    <div
-                      className="absolute left-0 top-0 h-full rounded-sm"
-                      style={{
-                        width: `${(cnt / molecule.atoms.length) * 100}%`,
-                        background: ATOM_COLORS[sym] ?? "#aaa",
-                      }}
-                    />
-                  </div>
-                  <span className="min-w-4 text-right text-[11px] text-slate-600">{cnt}</span>
-                </div>
-              ))}
-            </div>
           </Panel>
         </div>
+
+        <footer className="shrink-0 text-center font-data text-[10px] text-text-faint">{t("footer")}</footer>
+      </main>
+    </div>
+  );
+}
+
+function Stat({ label, value, accent = false }: { label: string; value: number; accent?: boolean }) {
+  return (
+    <div className="flex items-center gap-2 rounded-lg border border-line px-3 py-1.5">
+      <span className="text-text-faint">{label}</span>
+      <span className={`text-sm font-semibold ${accent ? "text-reactive" : "text-text"}`}>{value}</span>
+    </div>
+  );
+}
+
+function Chip({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="rounded-lg border border-line px-3 py-1.5 font-semibold text-text-muted">{children}</span>
+  );
+}
+
+function Readout({ label, value, big = false, accent = false }: { label: string; value: number; big?: boolean; accent?: boolean }) {
+  return (
+    <div className="rounded-[10px] border border-line bg-white/[0.02] px-3 py-2.5">
+      <div className="eyebrow mb-1">{label}</div>
+      <div className={`font-data font-semibold ${big ? "text-2xl" : "text-base"} ${accent ? "text-reactive" : "text-text"}`}>
+        {value}
       </div>
+    </div>
+  );
+}
+
+function LangToggle({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
+  return (
+    <div className="flex rounded-lg border border-line p-0.5">
+      {(["en", "th"] as Lang[]).map((l) => (
+        <button
+          key={l}
+          onClick={() => setLang(l)}
+          aria-pressed={lang === l}
+          className={`rounded-md px-2 py-1 text-[10px] font-semibold uppercase tracking-wider transition-colors ${
+            lang === l ? "bg-reactive text-bg" : "text-text-faint hover:text-text"
+          }`}
+        >
+          {l === "en" ? "EN" : "ไทย"}
+        </button>
+      ))}
     </div>
   );
 }

@@ -53,8 +53,11 @@ export const VSEPR_DATA: Record<string, VseprInfo> = {
   "5-0": { shape: "Trigonal Bipyramidal", angle: "90°/120°", hybridization: "sp³d", domains: 5 },
   "5-1": { shape: "Seesaw", angle: "~173°/~101°", hybridization: "sp³d", domains: 5 },
   "5-2": { shape: "T-Shaped", angle: "~87°", hybridization: "sp³d", domains: 5 },
+  "5-3": { shape: "Linear", angle: "180°", hybridization: "sp³d", domains: 5 },
   "6-0": { shape: "Octahedral", angle: "90°", hybridization: "sp³d²", domains: 6 },
+  "6-1": { shape: "Square Pyramidal", angle: "~90°", hybridization: "sp³d²", domains: 6 },
   "6-2": { shape: "Square Planar", angle: "90°", hybridization: "sp³d²", domains: 6 },
+  diatomic: { shape: "Linear", angle: "180°", hybridization: "—", domains: 1 },
 };
 
 export const GEOM_ICONS: Record<string, string> = {
@@ -67,6 +70,7 @@ export const GEOM_ICONS: Record<string, string> = {
   Seesaw: "⊹",
   "T-Shaped": "⊤",
   "Square Planar": "⊞",
+  "Square Pyramidal": "⊿",
 };
 
 // ─── Molecule Database ────────────────────────────────────────────────────────

@@ -2,33 +2,159 @@
 @tailwind components;
 @tailwind utilities;
 
-@keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.4; }
+/* ─── Design tokens: "laboratory instrument" ──────────────────────────────── */
+:root {
+  --bg: #07090c;
+  --bg-2: #0a0d11;
+  --panel: #0e1217;
+  --panel-2: #11161c;
+  --line: rgba(255, 255, 255, 0.07);
+  --line-strong: rgba(255, 255, 255, 0.13);
+
+  --text: #e7ebf0;
+  --text-muted: #9aa2ad;
+  --text-faint: #5b636e;
+
+  /* phosphor-lime: electrons / active / energy */
+  --reactive: #c4f042;
+  --reactive-dim: rgba(196, 240, 66, 0.14);
+  --reactive-glow: rgba(196, 240, 66, 0.45);
+  /* amber: lone pairs / warnings */
+  --amber: #ffb454;
+  --amber-dim: rgba(255, 180, 84, 0.14);
+
+  /* Latin renders in Sora / Plex Mono; Thai glyphs fall through to Plex Sans Thai. */
+  --font-display: var(--font-sora), var(--font-thai), "Segoe UI", system-ui, sans-serif;
+  --font-data: var(--font-mono), var(--font-thai), "SF Mono", ui-monospace, monospace;
 }
 
-html, body {
+html,
+body {
   padding: 0;
   margin: 0;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
+/* kill the grey tap-flash on mobile, remove the 300ms double-tap delay, keep scroll buttery */
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+button,
+a,
+[role="button"],
+summary {
+  touch-action: manipulation;
+}
+.overflow-y-auto,
+.overflow-x-auto {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+/* always-visible keyboard focus (never rely on the removed default outline) */
+:where(button, a, input, [tabindex], [role="button"]):focus-visible {
+  outline: 2px solid var(--reactive);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
 body {
-  background: #020817;
-  font-family: var(--font-geist, "Segoe UI", system-ui, sans-serif);
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-display);
+  /* atmosphere: layered reactor glow + faint grid, never a flat fill */
+  background-image:
+    radial-gradient(820px 520px at 78% -8%, rgba(196, 240, 66, 0.07), transparent 60%),
+    radial-gradient(680px 480px at 4% 108%, rgba(255, 180, 84, 0.05), transparent 60%),
+    linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 100%);
+  /* `fixed` attachment forces a full-screen repaint on every scroll frame on mobile,
+     which is a classic jank source. Keep it fixed only on large hover-capable screens. */
+  min-height: 100vh;
+}
+
+@media (min-width: 1024px) and (pointer: fine) {
+  body {
+    background-attachment: fixed;
+  }
+}
+
+/* subtle film grain so panels feel like glass on an instrument, not flat divs */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 ::-webkit-scrollbar {
-  width: 4px;
-  height: 4px;
+  width: 7px;
+  height: 7px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.08);
-  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--reactive-dim);
 }
 
-input::placeholder {
-  color: #334155;
+.font-data {
+  font-family: var(--font-data);
+}
+
+/* eyebrow / label treatment used across panels */
+.eyebrow {
+  font-family: var(--font-data);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+@keyframes labpulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-rise { animation: rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-rise { animation: none; }
+  .animate-labpulse { animation: none; }
+}
+
+/* backdrop-filter (blur) is very expensive on mobile GPUs, and we stack many blurred
+   panels. Disable it on small / touch screens and lean on the translucent panel fills
+   instead — keeps the look, drops the jank. */
+@media (max-width: 1023px), (pointer: coarse) {
+  [class*="backdrop-blur"] {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  /* slightly more opaque so panels stay legible without the blur */
+  .bg-panel\/70,
+  .bg-panel\/60,
+  .bg-bg\/80,
+  .bg-bg\/70 {
+    background-color: rgba(14, 18, 23, 0.94) !important;
+  }
 }
