@@ -91,7 +91,7 @@ export default function Home() {
   return (
     <div className="relative z-[1] flex min-h-[100svh] flex-col lg:h-[100svh] lg:overflow-hidden">
       {/* ─── Header ─── */}
-      <header className="z-50 flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line bg-white/[0.04] px-4 py-3 shadow-[inset_0_-1px_0_rgba(255,255,255,0.06)] backdrop-blur-2xl sm:px-6">
+      <header className="fold-header z-50 flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line bg-white/[0.04] px-4 py-3 shadow-[inset_0_-1px_0_rgba(255,255,255,0.06)] backdrop-blur-2xl sm:px-6">
         <div className="order-1 flex items-center gap-3">
           <div className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-white/30 bg-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.3)]">
             <span className="h-2 w-2 animate-labpulse rounded-full bg-reactive shadow-[0_0_10px_var(--reactive-glow)]" />
@@ -127,7 +127,7 @@ export default function Home() {
 
       <main className="fold-main mx-auto flex w-full max-w-[1480px] flex-1 flex-col gap-3 px-4 pb-[calc(env(safe-area-inset-bottom)_+_1.75rem)] sm:px-6 lg:min-h-0 lg:overflow-hidden lg:pb-4 lg:pt-3">
         {/* ─── Stage + Periodic keyboard ─── */}
-        <div className="grid flex-1 gap-3 lg:min-h-0 lg:grid-cols-[1.05fr_1fr]">
+        <div className="fold-top grid flex-1 gap-3 lg:min-h-0 lg:grid-cols-[1.05fr_1fr]">
           {/* Stage */}
           <section className="reveal relative flex fold-stage min-h-[clamp(340px,50svh,560px)] min-w-0 flex-col overflow-hidden glass rounded-2xl md:min-h-[clamp(300px,36svh,440px)] lg:min-h-0" style={{ "--rd": "60ms" } as React.CSSProperties}>
             {/* studio atmosphere behind the molecule */}
@@ -142,9 +142,9 @@ export default function Home() {
               <div className="text-xl font-bold tracking-tight text-text sm:text-2xl">{molecule.name}</div>
               <div className="mt-1 flex flex-wrap items-center gap-2 font-data text-[11px]">
                 <span className="text-reactive">{molecule.formula}</span>
-                <span className="hidden text-text-faint sm:inline">{molecule.weight}</span>
+                <span className="fold-hide hidden text-text-faint sm:inline">{molecule.weight}</span>
                 {shapeName && (
-                  <span className="hidden rounded border border-line px-1.5 py-0.5 text-text-muted sm:inline">
+                  <span className="fold-hide hidden rounded border border-line px-1.5 py-0.5 text-text-muted sm:inline">
                     {shapeName}
                   </span>
                 )}
@@ -232,7 +232,7 @@ export default function Home() {
           </section>
 
           {/* Periodic keyboard */}
-          <section className="reveal flex min-h-0 min-w-0 flex-col glass rounded-2xl lg:overflow-hidden" style={{ "--rd": "140ms" } as React.CSSProperties}>
+          <section className="fold-table reveal flex min-h-0 min-w-0 flex-col glass rounded-2xl lg:overflow-hidden" style={{ "--rd": "140ms" } as React.CSSProperties}>
             <div className="min-h-0 flex-1 p-4 lg:overflow-y-auto">
               <PeriodicTable counts={counts} onAdd={addAtom} onRemove={removeAtom} />
               <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 border-t border-line pt-3">
@@ -248,7 +248,7 @@ export default function Home() {
         </div>
 
         {/* ─── Composition tray + examples ─── */}
-        <div className="reveal grid shrink-0 gap-3 md:grid-cols-2 lg:grid-cols-[1fr_auto]" style={{ "--rd": "210ms" } as React.CSSProperties}>
+        <div className="fold-tray reveal grid shrink-0 gap-3 md:grid-cols-2 lg:grid-cols-[1fr_auto]" style={{ "--rd": "210ms" } as React.CSSProperties}>
           <div className="glass rounded-2xl px-4 py-3">
             <SelectionTray counts={counts} onAdd={addAtom} onRemove={removeAtom} onClear={clearAll} />
           </div>
@@ -271,7 +271,7 @@ export default function Home() {
         </div>
 
         {/* ─── Data strip ─── */}
-        <div className="reveal grid shrink-0 gap-3 sm:grid-cols-3" style={{ "--rd": "280ms" } as React.CSSProperties}>
+        <div className="fold-data reveal grid shrink-0 gap-3 sm:grid-cols-3" style={{ "--rd": "280ms" } as React.CSSProperties}>
           <Panel title={t("panel.electron")}>
             <div className="grid grid-cols-2 gap-2">
               <Readout label={t("ro.total")} value={totalElectrons} big accent />
@@ -310,7 +310,7 @@ export default function Home() {
           </Panel>
         </div>
 
-        <footer className="shrink-0 text-center font-data text-[10px] text-text-faint">{t("footer")}</footer>
+        <footer className="fold-footer shrink-0 text-center font-data text-[10px] text-text-faint">{t("footer")}</footer>
       </main>
     </div>
   );

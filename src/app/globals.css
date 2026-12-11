@@ -222,10 +222,41 @@ body::before {
     margin-bottom: calc(env(viewport-segment-top 0 1, 0px) - env(viewport-segment-bottom 0 0, 0px));
   }
 }
-/* book posture: hinge runs vertically → keep content out of the fold gap */
+/* Cover screen in landscape (short & wide): stage and periodic table side by side,
+   compact header, so the whole workbench is visible without hunting for it. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .fold-top { grid-template-columns: 1fr 1.1fr !important; min-height: calc(100svh - 64px); }
+  .fold-stage { min-height: calc(100svh - 72px) !important; }
+  .fold-stage .pt-\[8\.5rem\] { padding-top: 0 !important; }
+  .fold-header { padding-top: 0.4rem; padding-bottom: 0.4rem; }
+  .fold-header .eyebrow { display: none; }
+  .fold-table { max-height: calc(100svh - 72px); overflow-y: auto; }
+}
+
+/* Book posture: the hinge runs vertically and splits the viewport into a left and a
+   right segment. Left = molecule + readouts, right = periodic table + composition.
+   Nothing is drawn across the hinge gap. */
 @media (horizontal-viewport-segments: 2) {
   .fold-main {
-    padding-left: calc(env(viewport-segment-width 0 0, 0px) * 0 + 1rem);
-    max-width: none;
+    --seg0: env(viewport-segment-width 0 0, 440px);
+    --hinge: calc(env(viewport-segment-left 1 0, 464px) - env(viewport-segment-right 0 0, 440px));
+    display: grid !important;
+    grid-template-columns: var(--seg0) var(--hinge) minmax(0, 1fr) !important;
+    grid-template-rows: auto auto 1fr;
+    column-gap: 0 !important;
+    row-gap: 0.75rem;
+    max-width: none !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
   }
+  .fold-top { display: contents !important; }
+  .fold-stage { grid-column: 1; grid-row: 1; margin: 0 0.75rem; min-height: 46svh !important; }
+  .fold-data { grid-column: 1; grid-row: 2; margin: 0 0.75rem; grid-template-columns: 1fr !important; }
+  .fold-table { grid-column: 3; grid-row: 1; margin: 0 0.75rem; }
+  .fold-tray { grid-column: 3; grid-row: 2; margin: 0 0.75rem; grid-template-columns: 1fr !important; }
+  .fold-table, .fold-tray { align-self: start; }
+  .fold-table .min-w-\[620px\] { min-width: 400px !important; }
+  .fold-hide { display: none !important; }
+  .fold-footer { grid-column: 1 / -1; grid-row: 3; }
+  .fold-header { padding-left: 0.75rem; padding-right: 0.75rem; }
 }
