@@ -207,3 +207,25 @@ body::before {
 @media (prefers-reduced-motion: reduce) {
   body::after { animation: none; }
 }
+
+/* ─── Foldables (Galaxy Z Fold) ─────────────────────────────────────────────
+   Cover screen: narrow & very tall  → single column, thumb-sized targets.
+   Inner screen: near-square (~880px) → two-up rows (handled by md: utilities).
+   Half-folded (Flex / tabletop posture): the viewport is split in two segments
+   by the hinge; keep the 3D stage entirely in the upper half, controls below. */
+@supports (padding: max(0px)) {
+  header { padding-left: max(1rem, env(safe-area-inset-left)); padding-right: max(1rem, env(safe-area-inset-right)); }
+}
+@media (vertical-viewport-segments: 2) {
+  .fold-stage {
+    min-height: calc(env(viewport-segment-height 0 0, 50vh) - 4.5rem) !important;
+    margin-bottom: calc(env(viewport-segment-top 0 1, 0px) - env(viewport-segment-bottom 0 0, 0px));
+  }
+}
+/* book posture: hinge runs vertically → keep content out of the fold gap */
+@media (horizontal-viewport-segments: 2) {
+  .fold-main {
+    padding-left: calc(env(viewport-segment-width 0 0, 0px) * 0 + 1rem);
+    max-width: none;
+  }
+}

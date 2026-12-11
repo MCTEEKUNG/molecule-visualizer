@@ -92,7 +92,7 @@ export default function Home() {
     <div className="relative z-[1] flex min-h-[100svh] flex-col lg:h-[100svh] lg:overflow-hidden">
       {/* ─── Header ─── */}
       <header className="z-50 flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line bg-white/[0.04] px-4 py-3 shadow-[inset_0_-1px_0_rgba(255,255,255,0.06)] backdrop-blur-2xl sm:px-6">
-        <div className="flex items-center gap-3">
+        <div className="order-1 flex items-center gap-3">
           <div className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-white/30 bg-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.3)]">
             <span className="h-2 w-2 animate-labpulse rounded-full bg-reactive shadow-[0_0_10px_var(--reactive-glow)]" />
           </div>
@@ -104,13 +104,13 @@ export default function Home() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 font-data text-[11px]">
+        <div className="order-3 flex w-full items-center gap-1.5 font-data text-[10px] sm:order-2 sm:ml-auto sm:w-auto sm:flex-wrap sm:text-[11px]">
           <Stat label={t("hdr.sumE")} value={totalElectrons} accent />
           <Stat label={t("hdr.valence")} value={valenceElectrons} />
           {!isEmpty && shapeName && <Chip>{shapeName}</Chip>}
           {!isEmpty && (
             <span
-              className={`glass-sm rounded-xl px-3 py-1.5 font-semibold transition-colors ${
+              className={`glass-sm whitespace-nowrap rounded-xl px-2 py-1.5 sm:px-3 font-semibold transition-colors ${
                 molecule.polar
                   ? "border-amber/40 bg-amber/10 text-amber"
                   : "border-reactive/40 bg-reactive/10 text-reactive"
@@ -119,15 +119,17 @@ export default function Home() {
               {molecule.polar ? t("polar") : t("nonpolar")}
             </span>
           )}
+        </div>
+        <div className="order-2 sm:order-3">
           <LangToggle lang={lang} setLang={setLang} />
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-[1480px] flex-1 flex-col gap-3 px-4 pb-[calc(env(safe-area-inset-bottom)_+_1.75rem)] sm:px-6 lg:min-h-0 lg:overflow-hidden lg:pb-4 lg:pt-3">
+      <main className="fold-main mx-auto flex w-full max-w-[1480px] flex-1 flex-col gap-3 px-4 pb-[calc(env(safe-area-inset-bottom)_+_1.75rem)] sm:px-6 lg:min-h-0 lg:overflow-hidden lg:pb-4 lg:pt-3">
         {/* ─── Stage + Periodic keyboard ─── */}
         <div className="grid flex-1 gap-3 lg:min-h-0 lg:grid-cols-[1.05fr_1fr]">
           {/* Stage */}
-          <section className="reveal relative flex min-h-[clamp(320px,42vh,460px)] min-w-0 flex-col overflow-hidden glass rounded-2xl lg:min-h-0" style={{ "--rd": "60ms" } as React.CSSProperties}>
+          <section className="reveal relative flex fold-stage min-h-[clamp(340px,50svh,560px)] min-w-0 flex-col overflow-hidden glass rounded-2xl md:min-h-[clamp(300px,36svh,440px)] lg:min-h-0" style={{ "--rd": "60ms" } as React.CSSProperties}>
             {/* studio atmosphere behind the molecule */}
             <div
               className="pointer-events-none absolute inset-0 z-0"
@@ -136,7 +138,7 @@ export default function Home() {
                   "radial-gradient(58% 58% at 50% 44%, rgba(255,255,255,0.09), transparent 70%)",
               }}
             />
-            <div className="pointer-events-none absolute left-4 top-3.5 z-10 pr-28">
+            <div className="pointer-events-none absolute left-4 top-3.5 z-10 sm:pr-28">
               <div className="text-xl font-bold tracking-tight text-text sm:text-2xl">{molecule.name}</div>
               <div className="mt-1 flex flex-wrap items-center gap-2 font-data text-[11px]">
                 <span className="text-reactive">{molecule.formula}</span>
@@ -152,7 +154,7 @@ export default function Home() {
               </div>
             </div>
 
-            <div className="absolute right-3 top-3 z-10 flex flex-col items-end gap-2">
+            <div className="absolute left-3 right-3 top-[4.5rem] z-10 flex flex-row flex-wrap items-center gap-2 sm:left-auto sm:right-3 sm:top-3 sm:flex-col sm:items-end">
               <div className="flex gap-1 glass-sm rounded-xl p-0.5">
                 {([["3d", t("tab.3d")], ["lewis", t("tab.lewis")]] as [Tab, string][]).map(([id, label]) => (
                   <button
@@ -199,7 +201,7 @@ export default function Home() {
               )}
             </div>
 
-            <div className="relative z-[1] min-h-0 flex-1">
+            <div className="relative z-[1] min-h-0 flex-1 pt-[8.5rem] sm:pt-0">
               {isEmpty ? (
                 <div className="flex h-full w-full flex-col items-center justify-center gap-2 px-4 text-center">
                   <div className="font-data text-[12px] text-text-muted">{t("empty.title")}</div>
@@ -246,7 +248,7 @@ export default function Home() {
         </div>
 
         {/* ─── Composition tray + examples ─── */}
-        <div className="reveal grid shrink-0 gap-3 lg:grid-cols-[1fr_auto]" style={{ "--rd": "210ms" } as React.CSSProperties}>
+        <div className="reveal grid shrink-0 gap-3 md:grid-cols-2 lg:grid-cols-[1fr_auto]" style={{ "--rd": "210ms" } as React.CSSProperties}>
           <div className="glass rounded-2xl px-4 py-3">
             <SelectionTray counts={counts} onAdd={addAtom} onRemove={removeAtom} onClear={clearAll} />
           </div>
@@ -316,7 +318,7 @@ export default function Home() {
 
 function Stat({ label, value, accent = false }: { label: string; value: number; accent?: boolean }) {
   return (
-    <div className="flex items-center gap-2 glass-sm rounded-xl px-3 py-1.5">
+    <div className="flex items-center gap-2 glass-sm whitespace-nowrap rounded-xl px-2 py-1.5 sm:px-3">
       <span className="text-text-faint">{label}</span>
       <AnimatedNumber value={value} className={`text-sm font-semibold ${accent ? "text-reactive" : "text-text"}`} />
     </div>
@@ -325,7 +327,7 @@ function Stat({ label, value, accent = false }: { label: string; value: number; 
 
 function Chip({ children }: { children: React.ReactNode }) {
   return (
-    <span className="glass-sm rounded-xl px-3 py-1.5 font-semibold text-text-muted">{children}</span>
+    <span className="glass-sm whitespace-nowrap rounded-xl px-2 py-1.5 sm:px-3 font-semibold text-text-muted">{children}</span>
   );
 }
 

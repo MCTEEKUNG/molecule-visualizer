@@ -35,7 +35,7 @@ export default function SelectionTray({ counts, onAdd, onRemove, onClear }: Prop
             <button
               onClick={() => onRemove(symbol)}
               aria-label={`Remove one ${symbol}`}
-              className="flex h-7 w-7 items-center justify-center rounded-md font-data text-[16px] leading-none text-text-muted transition-colors hover:bg-white/10 hover:text-text active:bg-white/20"
+              className="flex h-7 w-7 items-center justify-center rounded-md [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-10 font-data text-[16px] leading-none text-text-muted transition-colors hover:bg-white/10 hover:text-text active:bg-white/20"
             >
               −
             </button>
@@ -46,7 +46,7 @@ export default function SelectionTray({ counts, onAdd, onRemove, onClear }: Prop
             <button
               onClick={() => onAdd(symbol)}
               aria-label={`Add one ${symbol}`}
-              className="flex h-7 w-7 items-center justify-center rounded-md font-data text-[16px] leading-none text-text-muted transition-colors hover:bg-white/10 hover:text-text active:bg-white/20"
+              className="flex h-7 w-7 items-center justify-center rounded-md [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-10 font-data text-[16px] leading-none text-text-muted transition-colors hover:bg-white/10 hover:text-text active:bg-white/20"
             >
               +
             </button>
