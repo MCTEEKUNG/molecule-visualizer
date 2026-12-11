@@ -89,7 +89,7 @@ export default function LewisStructure({ molecule }: { molecule: Molecule }) {
         const px = -uy;
         const py = ux;
         const lines = order >= 3 ? [-5, 0, 5] : order >= 1.5 ? [-3, 3] : [0];
-        const stroke = order >= 2 ? "#c4f042" : order === 1.5 ? "#9be36b" : "#aeb6c2";
+        const stroke = order >= 2 ? "#ffffff" : order === 1.5 ? "#d0d0d6" : "#a0a0aa";
         return (
           <g key={i}>
             {lines.map((o, j) => (
@@ -132,7 +132,7 @@ export default function LewisStructure({ molecule }: { molecule: Molecule }) {
             cx={pos[i].x}
             cy={pos[i].y}
             r={pos[i].r}
-            fill="#11161c"
+            fill="#14141a"
             stroke={elementColor(atom.symbol)}
             strokeWidth={i === 0 ? 2.5 : 2}
             filter={i === 0 ? "url(#lewisglow)" : undefined}
@@ -151,7 +151,7 @@ export default function LewisStructure({ molecule }: { molecule: Molecule }) {
         </g>
       ))}
 
-      <text x="230" y="344" textAnchor="middle" fill="#5b636e" fontSize="11" fontFamily="var(--font-mono), monospace">
+      <text x="230" y="344" textAnchor="middle" fill="#7d7d87" fontSize="11" fontFamily="var(--font-mono), monospace">
         {t("lewis.caption")} · {molecule.formula}
       </text>
     </svg>

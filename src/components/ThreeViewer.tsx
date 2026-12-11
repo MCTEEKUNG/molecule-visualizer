@@ -17,7 +17,7 @@ function enColor(en: number | null): string {
   if (en == null) return "#8a929d";
   if (en >= 3.0) return "#ff7a5c"; // very high (O, F, Cl…)
   if (en >= 2.2) return "#ffb454"; // high
-  if (en >= 1.6) return "#c4f042"; // moderate
+  if (en >= 1.6) return "#f2f2f5"; // moderate
   return "#6fb0ff"; // low (metals)
 }
 
@@ -35,7 +35,7 @@ function makeLabel(symbol: string): THREE.Sprite | null {
 
   // pill background
   const r = 28;
-  ctx.fillStyle = "rgba(10,13,17,0.82)";
+  ctx.fillStyle = "rgba(14,14,18,0.78)";
   ctx.strokeStyle = "rgba(255,255,255,0.16)";
   ctx.lineWidth = 3;
   ctx.beginPath();
@@ -91,7 +91,7 @@ export default function ThreeViewer({ molecule, viewMode, showLabels = true }: P
     const ambient = new THREE.AmbientLight(0xffffff, 0.55);
     const point1 = new THREE.PointLight(0xffffff, 1, 50);
     point1.position.set(5, 5, 5);
-    const point2 = new THREE.PointLight(0xc4f042, 0.45, 50); // reactive-lime rim light
+    const point2 = new THREE.PointLight(0xffffff, 0.5, 50); // white rim light
     point2.position.set(-5, -5, 5);
     scene.add(ambient, point1, point2);
 
@@ -141,7 +141,7 @@ export default function ThreeViewer({ molecule, viewMode, showLabels = true }: P
         const length = dir.length();
         const mid = new THREE.Vector3().addVectors(start, end).multiplyScalar(0.5);
 
-        const bondColor = order >= 2 ? 0xc4f042 : order === 1.5 ? 0x9be36b : 0xb8c0cc;
+        const bondColor = order >= 2 ? 0xffffff : order === 1.5 ? 0xd0d0d6 : 0x9a9aa4;
         const cyl = new THREE.CylinderGeometry(0.075, 0.075, length, 14);
         const mat2 = new THREE.MeshPhongMaterial({ color: bondColor, shininess: 40 });
         const bond = new THREE.Mesh(cyl, mat2);

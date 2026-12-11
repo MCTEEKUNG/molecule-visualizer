@@ -4,26 +4,35 @@
 
 /* ─── Design tokens: "laboratory instrument" ──────────────────────────────── */
 :root {
-  --bg: #07090c;
-  --bg-2: #0a0d11;
-  --panel: #0e1217;
-  --panel-2: #11161c;
-  --line: rgba(255, 255, 255, 0.07);
-  --line-strong: rgba(255, 255, 255, 0.13);
+  --bg-rgb: 6 6 8;
+  --panel-rgb: 255 255 255;
+  --reactive-rgb: 255 255 255;
+  --amber-rgb: 255 180 84;
 
-  --text: #e7ebf0;
-  --text-muted: #9aa2ad;
-  --text-faint: #5b636e;
+  --bg: rgb(var(--bg-rgb));
+  --bg-2: #0b0b0e;
+  --panel: rgba(255, 255, 255, 0.06);
+  --panel-2: rgba(255, 255, 255, 0.09);
+  --line: rgba(255, 255, 255, 0.12);
+  --line-strong: rgba(255, 255, 255, 0.24);
 
-  /* phosphor-lime: electrons / active / energy */
-  --reactive: #c4f042;
-  --reactive-dim: rgba(196, 240, 66, 0.14);
-  --reactive-glow: rgba(196, 240, 66, 0.45);
-  /* amber: lone pairs / warnings */
-  --amber: #ffb454;
+  --text: #f4f4f6;
+  --text-muted: #b4b4bc;
+  --text-faint: #7d7d87;
+
+  /* monochrome "reactive": pure white marks active / selected / energy */
+  --reactive: #ffffff;
+  --reactive-dim: rgba(255, 255, 255, 0.14);
+  --reactive-glow: rgba(255, 255, 255, 0.4);
+  /* amber is the ONLY chromatic accent: polarity, lone pairs, warnings */
+  --amber: rgb(var(--amber-rgb));
   --amber-dim: rgba(255, 180, 84, 0.14);
 
-  /* Latin renders in Sora / Plex Mono; Thai glyphs fall through to Plex Sans Thai. */
+  /* glass material */
+  --glass-fill: linear-gradient(145deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.035));
+  --glass-border: rgba(255, 255, 255, 0.16);
+  --glass-blur: blur(22px) saturate(160%);
+
   --font-display: var(--font-sora), var(--font-thai), "Segoe UI", system-ui, sans-serif;
   --font-data: var(--font-mono), var(--font-thai), "SF Mono", ui-monospace, monospace;
 }
@@ -71,20 +80,26 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-display);
-  /* atmosphere: layered reactor glow + faint grid, never a flat fill */
-  background-image:
-    radial-gradient(820px 520px at 78% -8%, rgba(196, 240, 66, 0.07), transparent 60%),
-    radial-gradient(680px 480px at 4% 108%, rgba(255, 180, 84, 0.05), transparent 60%),
-    linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 100%);
-  /* `fixed` attachment forces a full-screen repaint on every scroll frame on mobile,
-     which is a classic jank source. Keep it fixed only on large hover-capable screens. */
   min-height: 100vh;
 }
 
-@media (min-width: 1024px) and (pointer: fine) {
-  body {
-    background-attachment: fixed;
-  }
+/* soft monochrome light blobs behind everything: glass needs something to blur */
+body::after {
+  content: "";
+  position: fixed;
+  inset: -10%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(520px 420px at 14% 12%, rgba(255, 255, 255, 0.26), transparent 70%),
+    radial-gradient(620px 520px at 86% 22%, rgba(255, 255, 255, 0.17), transparent 70%),
+    radial-gradient(560px 460px at 62% 94%, rgba(255, 255, 255, 0.22), transparent 70%),
+    linear-gradient(180deg, #0a0a0d 0%, #050506 100%);
+  animation: drift 28s ease-in-out infinite alternate;
+}
+@keyframes drift {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(-2%, 3%, 0) scale(1.06); }
 }
 
 /* subtle film grain so panels feel like glass on an instrument, not flat divs */
@@ -92,9 +107,9 @@ body::before {
   content: "";
   position: fixed;
   inset: 0;
-  z-index: 0;
+  z-index: 1;
   pointer-events: none;
-  opacity: 0.035;
+  opacity: 0.04;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
@@ -110,7 +125,7 @@ body::before {
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--reactive-dim);
+  background: rgba(255, 255, 255, 0.25);
 }
 
 .font-data {
@@ -147,12 +162,36 @@ body::before {
   animation-delay: var(--rd, 0ms);
 }
 
-/* premium material depth on panels: inset top highlight + soft drop shadow */
-.rounded-2xl {
+/* ─── Glassmorphism surface ─── */
+.glass {
+  position: relative;
+  background: var(--glass-fill);
+  border: 1px solid var(--glass-border);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 18px 44px -28px rgba(0, 0, 0, 0.8);
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.04),
+    0 24px 60px -24px rgba(0, 0, 0, 0.85);
 }
+.glass-sm {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--glass-border);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  backdrop-filter: blur(14px) saturate(150%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+.glass-inset {
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+.glass-btn {
+  transition: background-color 0.18s, border-color 0.18s, color 0.18s, transform 0.18s;
+}
+.glass-btn:hover { background: rgba(255, 255, 255, 0.12); border-color: var(--line-strong); }
+.glass-btn:active { transform: scale(0.97); }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-rise,
@@ -160,19 +199,11 @@ body::before {
   .animate-labpulse { animation: none; }
 }
 
-/* backdrop-filter (blur) is very expensive on mobile GPUs, and we stack many blurred
-   panels. Disable it on small / touch screens and lean on the translucent panel fills
-   instead — keeps the look, drops the jank. */
+/* blur is costly on phones: lower the radius there and thicken the fill slightly */
 @media (max-width: 1023px), (pointer: coarse) {
-  [class*="backdrop-blur"] {
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-  }
-  /* slightly more opaque so panels stay legible without the blur */
-  .bg-panel\/70,
-  .bg-panel\/60,
-  .bg-bg\/80,
-  .bg-bg\/70 {
-    background-color: rgba(14, 18, 23, 0.94) !important;
-  }
+  :root { --glass-blur: blur(12px) saturate(140%); }
+  .glass { background: linear-gradient(145deg, rgba(40, 40, 46, 0.78), rgba(22, 22, 26, 0.72)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  body::after { animation: none; }
 }

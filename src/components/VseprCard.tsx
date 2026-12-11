@@ -18,7 +18,7 @@ export default function VseprCard({ molecule }: { molecule: Molecule }) {
   return (
     <div className="grid grid-cols-2 gap-2">
       {rows.map(([label, val]) => (
-        <div key={label} className="rounded-[10px] border border-line bg-white/[0.02] px-3 py-2.5">
+        <div key={label} className="glass-inset rounded-xl px-3 py-2.5">
           <div className="eyebrow mb-1">{label}</div>
           <div className="font-data text-sm font-semibold text-text">{val}</div>
         </div>

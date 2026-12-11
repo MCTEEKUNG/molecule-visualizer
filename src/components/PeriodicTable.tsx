@@ -61,8 +61,8 @@ export default function PeriodicTable({ counts, onAdd, onRemove }: Props) {
                 gridColumn: el.gridCol,
                 gridRow: el.gridRow,
                 color: c,
-                background: selected ? "var(--reactive-dim)" : `${c}10`,
-                borderColor: selected ? "var(--reactive)" : `${c}33`,
+                background: selected ? "rgba(255,255,255,0.22)" : "rgba(255,255,255,0.05)",
+                borderColor: selected ? "#ffffff" : "rgba(255,255,255,0.13)",
                 boxShadow: selected ? "0 0 12px var(--reactive-glow)" : "none",
               }}
             >
@@ -76,7 +76,7 @@ export default function PeriodicTable({ counts, onAdd, onRemove }: Props) {
                 {el.symbol}
               </span>
               {selected && (
-                <span className="pointer-events-none absolute -right-1 -top-1 flex h-[14px] min-w-[14px] items-center justify-center rounded-full bg-reactive px-1 font-data text-[8px] font-bold text-bg">
+                <span className="pointer-events-none absolute -right-1 -top-1 flex h-[14px] min-w-[14px] items-center justify-center rounded-full bg-white px-1 font-data text-[8px] font-bold text-black">
                   {n}
                 </span>
               )}
