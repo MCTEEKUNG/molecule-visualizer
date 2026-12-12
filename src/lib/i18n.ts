@@ -157,6 +157,10 @@ const CAT_LABEL: Record<Lang, Record<string, string>> = {
     "noble gas": "Noble gas",
     lanthanide: "Lanthanide",
     actinide: "Actinide",
+    metal: "Metals",
+    nonmetal: "Nonmetals",
+    other: "Metalloids & noble gases",
+    unknown: "Unknown",
   },
   th: {
     "alkali metal": "แอลคาไล",
@@ -169,6 +173,10 @@ const CAT_LABEL: Record<Lang, Record<string, string>> = {
     "noble gas": "แก๊สมีตระกูล",
     lanthanide: "แลนทาไนด์",
     actinide: "แอกทิไนด์",
+    metal: "โลหะ",
+    nonmetal: "อโลหะ",
+    other: "กึ่งโลหะ & แก๊สมีตระกูล",
+    unknown: "ไม่ทราบ",
   },
 };
 

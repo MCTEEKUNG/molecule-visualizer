@@ -61,8 +61,8 @@ export default function PeriodicTable({ counts, onAdd, onRemove }: Props) {
                 gridColumn: el.gridCol,
                 gridRow: el.gridRow,
                 color: c,
-                background: selected ? "rgba(255,255,255,0.22)" : "rgba(255,255,255,0.05)",
-                borderColor: selected ? "#ffffff" : "rgba(255,255,255,0.13)",
+                background: selected ? "rgba(255,255,255,0.28)" : `${c}24`,
+                borderColor: selected ? "#ffffff" : `${c}66`,
                 boxShadow: selected ? "0 0 12px var(--reactive-glow)" : "none",
               }}
             >

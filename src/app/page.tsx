@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import { MOLECULE_DB, VSEPR_DATA, type Molecule } from "@/lib/chemistry";
 import { buildMolecule, type BuiltMolecule } from "@/lib/builder";
 import { getElement } from "@/lib/periodic-table";
-import { categoryColor, LEGEND } from "@/lib/element-ui";
+import { GROUP_COLORS, LEGEND } from "@/lib/element-ui";
 import { useT } from "@/components/LangProvider";
 import type { Lang } from "@/lib/i18n";
 import PeriodicTable from "@/components/PeriodicTable";
@@ -233,12 +233,12 @@ export default function Home() {
 
           {/* Periodic keyboard */}
           <section className="fold-table reveal flex min-h-0 min-w-0 flex-col glass rounded-2xl lg:overflow-hidden" style={{ "--rd": "140ms" } as React.CSSProperties}>
-            <div className="min-h-0 flex-1 p-4 lg:overflow-y-auto">
+            <div className="flex min-h-0 flex-1 flex-col p-4 lg:overflow-y-auto">
               <PeriodicTable counts={counts} onAdd={addAtom} onRemove={removeAtom} />
-              <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 border-t border-line pt-3">
+              <div className="order-first mb-3 flex flex-wrap gap-x-4 gap-y-1.5 border-b border-line pb-3">
                 {LEGEND.map((l) => (
                   <div key={l.key} className="flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-sm" style={{ background: categoryColor(l.key) }} />
+                    <span className="h-2.5 w-2.5 rounded-sm" style={{ background: GROUP_COLORS[l.key] }} />
                     <span className="font-data text-[10px] text-text-faint">{cat(l.key)}</span>
                   </div>
                 ))}
