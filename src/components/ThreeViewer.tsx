@@ -3,7 +3,8 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { type Molecule } from "@/lib/chemistry";
-import { elementColor, covalentRadius, getElement } from "@/lib/periodic-table";
+import { covalentRadius, getElement } from "@/lib/periodic-table";
+import { categoryColor } from "@/lib/element-ui";
 
 interface Props {
   molecule: Molecule;
@@ -22,7 +23,7 @@ function enColor(en: number | null): string {
 }
 
 // Billboard text sprite: element symbol + EN value, drawn on a canvas.
-function makeLabel(symbol: string): THREE.Sprite | null {
+function makeLabel(symbol: string, tint: string): THREE.Sprite | null {
   const el = getElement(symbol);
   const en = el?.electronegativity ?? null;
   const W = 256;
@@ -36,7 +37,7 @@ function makeLabel(symbol: string): THREE.Sprite | null {
   // pill background
   const r = 28;
   ctx.fillStyle = "rgba(14,14,18,0.78)";
-  ctx.strokeStyle = "rgba(255,255,255,0.16)";
+  ctx.strokeStyle = `${tint}88`;
   ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.moveTo(r, 6);
@@ -49,7 +50,7 @@ function makeLabel(symbol: string): THREE.Sprite | null {
   ctx.stroke();
 
   ctx.textAlign = "center";
-  ctx.fillStyle = "#eef2f6";
+  ctx.fillStyle = tint;
   ctx.font = "700 70px 'IBM Plex Mono', ui-monospace, monospace";
   ctx.fillText(symbol, W / 2, 66);
 
@@ -68,6 +69,9 @@ function makeLabel(symbol: string): THREE.Sprite | null {
 
 export default function ThreeViewer({ molecule, viewMode, showLabels = true }: Props) {
   const mountRef = useRef<HTMLDivElement>(null);
+  // orientation + zoom survive rebuilds (view-mode / label toggles, new atoms)
+  const quatRef = useRef(new THREE.Quaternion());
+  const zoomRef = useRef(8);
 
   useEffect(() => {
     const el = mountRef.current;
@@ -86,9 +90,9 @@ export default function ThreeViewer({ molecule, viewMode, showLabels = true }: P
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(45, w / h, 0.01, 1000);
-    camera.position.set(0, 0, 8);
+    camera.position.set(0, 0, zoomRef.current);
 
-    const ambient = new THREE.AmbientLight(0xffffff, 0.55);
+    const ambient = new THREE.AmbientLight(0xffffff, 0.7);
     const point1 = new THREE.PointLight(0xffffff, 1, 50);
     point1.position.set(5, 5, 5);
     const point2 = new THREE.PointLight(0xffffff, 0.5, 50); // white rim light
@@ -96,11 +100,12 @@ export default function ThreeViewer({ molecule, viewMode, showLabels = true }: P
     scene.add(ambient, point1, point2);
 
     const group = new THREE.Group();
+    group.quaternion.copy(quatRef.current);
 
     molecule.atoms.forEach((atom) => {
       const baseRadius = covalentRadius(atom.symbol);
       const radius = viewMode === "spacefill" ? baseRadius * 1.6 : baseRadius * 0.5;
-      const color = elementColor(atom.symbol);
+      const color = categoryColor(getElement(atom.symbol)?.category ?? "unknown");
 
       const geo =
         viewMode === "wireframe"
@@ -112,8 +117,9 @@ export default function ThreeViewer({ molecule, viewMode, showLabels = true }: P
           ? new THREE.MeshBasicMaterial({ color, wireframe: true })
           : new THREE.MeshPhongMaterial({
               color,
-              shininess: 90,
-              specular: new THREE.Color(0x555555),
+              emissive: new THREE.Color(color).multiplyScalar(0.3),
+              shininess: 70,
+              specular: new THREE.Color(0x444444),
             });
 
       const mesh = new THREE.Mesh(geo, mat);
@@ -121,7 +127,7 @@ export default function ThreeViewer({ molecule, viewMode, showLabels = true }: P
       group.add(mesh);
 
       if (showLabels) {
-        const label = makeLabel(atom.symbol);
+        const label = makeLabel(atom.symbol, color);
         if (label) {
           const lift = (viewMode === "spacefill" ? radius : radius + 0.25) + 0.28;
           label.position.set(atom.x, atom.y + lift, atom.z);
@@ -158,26 +164,67 @@ export default function ThreeViewer({ molecule, viewMode, showLabels = true }: P
     const startTime = performance.now();
     const assembleMs = reduceMotion ? 0 : 520;
 
+    // ── Interaction: pointer events (mouse + touch + pen), inertia, pinch & wheel zoom ──
+    const AUTO_SPIN = reduceMotion ? 0 : 0.0035; // rad per 60fps-frame, resumes after release
+    const pointers = new Map<number, { x: number; y: number }>();
     let isDragging = false;
-    let lastX = 0;
-    let lastY = 0;
+    let velX = AUTO_SPIN;
+    let velY = 0;
+    let targetZ = zoomRef.current;
+    let pinchDist = 0;
+    const AX_Y = new THREE.Vector3(0, 1, 0);
+    const AX_X = new THREE.Vector3(1, 0, 0);
+    const qa = new THREE.Quaternion();
+    const qb = new THREE.Quaternion();
+    // rotate in screen space (camera axes), so dragging always feels attached to the finger
+    const spin = (ax: number, ay: number) => {
+      qa.setFromAxisAngle(AX_Y, ax);
+      qb.setFromAxisAngle(AX_X, ay);
+      group.quaternion.premultiply(qa).premultiply(qb);
+    };
+    const clampZ = (z: number) => Math.max(2.5, Math.min(20, z));
 
-    const onDown = (e: MouseEvent) => {
-      isDragging = true;
-      lastX = e.clientX;
-      lastY = e.clientY;
+    const onDown = (e: PointerEvent) => {
+      el.setPointerCapture?.(e.pointerId);
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 1) {
+        isDragging = true;
+        velX = 0;
+        velY = 0;
+      } else if (pointers.size === 2) {
+        isDragging = false;
+        const [p1, p2] = [...pointers.values()];
+        pinchDist = Math.hypot(p1.x - p2.x, p1.y - p2.y);
+      }
     };
-    const onUp = () => {
-      isDragging = false;
+    const onMove = (e: PointerEvent) => {
+      const prev = pointers.get(e.pointerId);
+      if (!prev) return;
+      const dx = e.clientX - prev.x;
+      const dy = e.clientY - prev.y;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 2) {
+        const [p1, p2] = [...pointers.values()];
+        const d = Math.hypot(p1.x - p2.x, p1.y - p2.y);
+        if (pinchDist > 0) targetZ = clampZ(targetZ * (pinchDist / d));
+        pinchDist = d;
+      } else if (isDragging) {
+        const k = 0.009;
+        spin(dx * k, dy * k);
+        // low-pass the instantaneous velocity so the release-fling feels smooth
+        velX += (dx * k - velX) * 0.5;
+        velY += (dy * k - velY) * 0.5;
+      }
     };
-    const onMove = (e: MouseEvent) => {
-      if (!isDragging) return;
-      const dx = e.clientX - lastX;
-      const dy = e.clientY - lastY;
-      group.rotation.y += dx * 0.01;
-      group.rotation.x += dy * 0.01;
-      lastX = e.clientX;
-      lastY = e.clientY;
+    const onUp = (e: PointerEvent) => {
+      pointers.delete(e.pointerId);
+      el.releasePointerCapture?.(e.pointerId);
+      if (pointers.size === 0) isDragging = false;
+      else if (pointers.size === 1) {
+        isDragging = true;
+        velX = 0;
+        velY = 0;
+      }
     };
     const onWheel = (e: WheelEvent) => {
       // Only hijack the wheel for zoom in the desktop fixed-height layout (≥lg),
@@ -185,7 +232,13 @@ export default function ThreeViewer({ molecule, viewMode, showLabels = true }: P
       // touchpad scroll the page normally instead of trapping it on the canvas.
       if (window.innerWidth < 1024) return;
       e.preventDefault();
-      camera.position.z = Math.max(2, Math.min(20, camera.position.z + e.deltaY * 0.01));
+      targetZ = clampZ(targetZ + e.deltaY * 0.012);
+    };
+    const onDblClick = () => {
+      group.quaternion.identity();
+      targetZ = 8;
+      velX = AUTO_SPIN;
+      velY = 0;
     };
     const onResize = () => {
       const nw = el.clientWidth;
@@ -195,27 +248,41 @@ export default function ThreeViewer({ molecule, viewMode, showLabels = true }: P
       camera.updateProjectionMatrix();
     };
 
-    el.addEventListener("mousedown", onDown);
-    window.addEventListener("mouseup", onUp);
-    window.addEventListener("mousemove", onMove);
+    el.addEventListener("pointerdown", onDown);
+    el.addEventListener("pointermove", onMove);
+    el.addEventListener("pointerup", onUp);
+    el.addEventListener("pointercancel", onUp);
+    el.addEventListener("dblclick", onDblClick);
     el.addEventListener("wheel", onWheel, { passive: false });
     window.addEventListener("resize", onResize);
 
     let frameId = 0;
     let active = false;
+    let lastT = performance.now();
     const tick = () => {
       if (!active) return;
       frameId = requestAnimationFrame(tick);
-      const t = Math.min(1, (performance.now() - startTime) / (assembleMs || 1));
+      const now = performance.now();
+      const f = Math.min(3, (now - lastT) / 16.667); // frame-rate independent (60fps = 1)
+      lastT = now;
+      const t = Math.min(1, (now - startTime) / (assembleMs || 1));
       const ease = 1 - Math.pow(1 - t, 3);
       const s = 0.15 + 0.85 * ease;
       group.scale.set(s, s, s);
-      if (!isDragging) group.rotation.y += 0.0035;
+      if (!isDragging) {
+        // inertia: glide, then settle back to the slow idle spin
+        spin(velX * f, velY * f);
+        const damp = 1 - Math.pow(0.93, f);
+        velX += (AUTO_SPIN - velX) * damp;
+        velY += (0 - velY) * damp;
+      }
+      camera.position.z += (targetZ - camera.position.z) * (1 - Math.pow(0.85, f));
       renderer.render(scene, camera);
     };
     const start = () => {
       if (active) return;
       active = true;
+      lastT = performance.now();
       tick();
     };
     const stop = () => {
@@ -238,9 +305,13 @@ export default function ThreeViewer({ molecule, viewMode, showLabels = true }: P
       stop();
       io.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
-      el.removeEventListener("mousedown", onDown);
-      window.removeEventListener("mouseup", onUp);
-      window.removeEventListener("mousemove", onMove);
+      quatRef.current.copy(group.quaternion);
+      zoomRef.current = targetZ;
+      el.removeEventListener("pointerdown", onDown);
+      el.removeEventListener("pointermove", onMove);
+      el.removeEventListener("pointerup", onUp);
+      el.removeEventListener("pointercancel", onUp);
+      el.removeEventListener("dblclick", onDblClick);
       el.removeEventListener("wheel", onWheel);
       window.removeEventListener("resize", onResize);
       // dispose geometries, materials and label textures to avoid leaks across rebuilds
@@ -261,5 +332,11 @@ export default function ThreeViewer({ molecule, viewMode, showLabels = true }: P
     };
   }, [molecule, viewMode, showLabels]);
 
-  return <div ref={mountRef} className="h-full w-full cursor-grab active:cursor-grabbing" />;
+  return (
+    <div
+      ref={mountRef}
+      className="h-full w-full cursor-grab select-none active:cursor-grabbing"
+      style={{ touchAction: "none" }}
+    />
+  );
 }
