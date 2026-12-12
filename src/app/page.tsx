@@ -210,8 +210,8 @@ export default function Home() {
               ) : tab === "3d" ? (
                 <ThreeViewer molecule={molecule} viewMode={viewMode} showLabels={showLabels} />
               ) : (
-                <div className="flex h-full w-full items-center justify-center p-6">
-                  <div className="w-full max-w-[420px]">
+                <div className="flex h-full w-full overflow-y-auto p-4 sm:px-6 sm:pb-5 sm:pt-[4.25rem]">
+                  <div className="m-auto w-full max-w-[860px]">
                     <LewisStructure molecule={molecule} />
                   </div>
                 </div>
