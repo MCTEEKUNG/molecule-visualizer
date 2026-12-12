@@ -28,11 +28,14 @@ function makeLabel(symbol: string, tint: string): THREE.Sprite | null {
   const en = el?.electronegativity ?? null;
   const W = 256;
   const H = 140;
+  // draw at 3x so the text stays crisp on 2.5–3x phone screens (Z Fold); layout stays in W×H units
+  const S = 3;
   const canvas = document.createElement("canvas");
-  canvas.width = W;
-  canvas.height = H;
+  canvas.width = W * S;
+  canvas.height = H * S;
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
+  ctx.scale(S, S);
 
   // pill background
   const r = 28;
@@ -59,7 +62,11 @@ function makeLabel(symbol: string, tint: string): THREE.Sprite | null {
   ctx.fillText(en == null ? "EN —" : `EN ${en}`, W / 2, 112);
 
   const texture = new THREE.CanvasTexture(canvas);
-  texture.anisotropy = 4;
+  texture.anisotropy = 8;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.generateMipmaps = true;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
   const mat = new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false });
   const sprite = new THREE.Sprite(mat);
   sprite.scale.set(0.95, 0.52, 1);
@@ -84,7 +91,7 @@ export default function ThreeViewer({ molecule, viewMode, showLabels = true }: P
     renderer.setSize(w, h);
     // Cap DPR: mobile devices report 3–4x, which makes WebGL render at huge
     // resolutions for no visible gain and tanks the framerate.
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 3));
     renderer.setClearColor(0x000000, 0);
     el.appendChild(renderer.domElement);
 
@@ -110,7 +117,7 @@ export default function ThreeViewer({ molecule, viewMode, showLabels = true }: P
       const geo =
         viewMode === "wireframe"
           ? new THREE.SphereGeometry(0.1, 8, 8)
-          : new THREE.SphereGeometry(radius, 24, 24);
+          : new THREE.SphereGeometry(radius, 40, 40);
 
       const mat =
         viewMode === "wireframe"
@@ -148,7 +155,7 @@ export default function ThreeViewer({ molecule, viewMode, showLabels = true }: P
         const mid = new THREE.Vector3().addVectors(start, end).multiplyScalar(0.5);
 
         const bondColor = order >= 2 ? 0xffffff : order === 1.5 ? 0xd0d0d6 : 0x9a9aa4;
-        const cyl = new THREE.CylinderGeometry(0.075, 0.075, length, 14);
+        const cyl = new THREE.CylinderGeometry(0.075, 0.075, length, 24);
         const mat2 = new THREE.MeshPhongMaterial({ color: bondColor, shininess: 40 });
         const bond = new THREE.Mesh(cyl, mat2);
         bond.position.copy(mid);
@@ -243,6 +250,8 @@ export default function ThreeViewer({ molecule, viewMode, showLabels = true }: P
     const onResize = () => {
       const nw = el.clientWidth;
       const nh = el.clientHeight;
+      if (nw === 0 || nh === 0) return;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 3));
       renderer.setSize(nw, nh);
       camera.aspect = nw / nh;
       camera.updateProjectionMatrix();
@@ -255,6 +264,9 @@ export default function ThreeViewer({ molecule, viewMode, showLabels = true }: P
     el.addEventListener("dblclick", onDblClick);
     el.addEventListener("wheel", onWheel, { passive: false });
     window.addEventListener("resize", onResize);
+    // the card itself resizes on fold/unfold, rotation and layout changes without a window resize
+    const ro = new ResizeObserver(onResize);
+    ro.observe(el);
 
     let frameId = 0;
     let active = false;
@@ -314,6 +326,7 @@ export default function ThreeViewer({ molecule, viewMode, showLabels = true }: P
       el.removeEventListener("dblclick", onDblClick);
       el.removeEventListener("wheel", onWheel);
       window.removeEventListener("resize", onResize);
+      ro.disconnect();
       // dispose geometries, materials and label textures to avoid leaks across rebuilds
       scene.traverse((obj) => {
         const o = obj as Partial<THREE.Mesh> & {
